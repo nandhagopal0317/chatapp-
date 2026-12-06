@@ -8,6 +8,7 @@ fs.mkdirSync(UP, { recursive: true });
 let db = { users: {}, messages: [], secret: crypto.randomBytes(32).toString('hex'),
   settings: { appName: 'ChatApp', allowRegistration: true, maxFileMB: 25, announcement: '' } };
 if (fs.existsSync(DB)) db = { ...db, ...JSON.parse(fs.readFileSync(DB)) };
+db.settings = { accent: '#3dff9a', bg: '#000000', fontSize: 14, ...db.settings };
 const save = () => fs.writeFileSync(DB, JSON.stringify(db));
 if (!db.users[ADMIN]) {
   db.users[ADMIN] = { hash: bcrypt.hashSync(process.env.ADMIN_PASSWORD || 'freedom', 10), role: 'admin', bio: 'Administrator', created: Date.now() };
@@ -61,12 +62,20 @@ app.put('/api/settings', auth, admin, (req, res) => {
   if (typeof b.allowRegistration === 'boolean') s.allowRegistration = b.allowRegistration;
   if (b.maxFileMB) s.maxFileMB = Math.min(Math.max(+b.maxFileMB || 1, 1), 200);
   if (typeof b.announcement === 'string') s.announcement = b.announcement.slice(0, 200);
+  if (/^#[0-9a-f]{6}$/i.test(b.accent)) s.accent = b.accent;
+  if (/^#[0-9a-f]{6}$/i.test(b.bg)) s.bg = b.bg;
+  if (b.fontSize) s.fontSize = Math.min(Math.max(+b.fontSize || 14, 11), 22);
   save(); io.emit('settings', s); res.json(s);
 });
 app.delete('/api/users/:u', auth, admin, (req, res) => {
   const u = req.params.u;
   if (u === ADMIN || !db.users[u]) return res.status(400).json({ error: 'Cannot delete this user' });
   delete db.users[u]; save(); io.emit('userdel', u); res.json({ ok: true });
+});
+app.put('/api/users/:u/password', auth, admin, (req, res) => {
+  const u = req.params.u, p = String(req.body.password || '');
+  if (!db.users[u] || u === ADMIN || p.length < 6) return res.status(400).json({ error: 'Invalid user or password too short' });
+  db.users[u].hash = bcrypt.hashSync(p, 10); save(); res.json({ ok: true });
 });
 app.delete('/api/messages/:id', auth, admin, (req, res) => {
   db.messages = db.messages.filter(m => m.id !== req.params.id); save(); io.emit('del', req.params.id); res.json({ ok: true });

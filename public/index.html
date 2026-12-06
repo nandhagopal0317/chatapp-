@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChatApp</title>
+<style>
+:root{--bg:#0e1a22;--panel:#152631;--line:#223846;--ink:#e8eef2;--mute:#8aa0ae;--acc:#f2b134;--mine:#1f4a5c;--them:#1b3140}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100dvh;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+input:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{background:var(--acc);color:#1a1405;border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.danger{background:#c0392b;color:#fff}
+[hidden]{display:none!important}
+#auth{display:grid;place-items:center;height:100%;padding:20px}
+#auth form{background:var(--panel);padding:28px;border-radius:12px;width:min(360px,100%);display:grid;gap:12px}
+#auth h1{font-size:26px}
+.err{color:#ff8a7a;min-height:1.4em;font-size:14px}
+#app{display:grid;grid-template-columns:300px 1fr;height:100%}
+#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#side header,#chat header{padding:12px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+#side header b{flex:1}
+#side input{margin:10px;width:calc(100% - 20px)}
+#list{overflow:auto;flex:1}
+.row{padding:12px;display:flex;gap:10px;align-items:center;cursor:pointer;border-bottom:1px solid var(--line)}
+.row:hover,.row.on{background:#1c3442}
+.av{width:38px;height:38px;border-radius:50%;background:var(--acc);color:#1a1405;display:grid;place-items:center;font-weight:700;flex:none}
+.row small{color:var(--mute);display:block}
+.badge{background:var(--acc);color:#1a1405;border-radius:10px;padding:0 7px;font-size:12px;margin-left:auto}
+#chat{display:flex;flex-direction:column;min-height:0;min-width:0}
+#note{background:var(--acc);color:#1a1405;padding:6px 12px;font-size:14px}
+#msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:min(75%,520px);padding:8px 11px;border-radius:12px;background:var(--them);align-self:flex-start;word-wrap:break-word;overflow-wrap:anywhere}
+.m.me{background:var(--mine);align-self:flex-end}
+.m .n{font-size:12px;color:var(--acc);font-weight:600}
+.m .t{font-size:11px;color:var(--mute);margin-top:2px}
+.m img{max-width:100%;border-radius:8px;display:block;margin:4px 0}
+.m a{color:var(--acc)}
+.m .x{background:none;color:#ff8a7a;padding:0 0 0 8px;font-size:12px}
+form#send{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+#back{display:none}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(440px,94vw);max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h3{margin-bottom:10px}dialog label{display:block;margin:10px 0 4px;color:var(--mute);font-size:13px}
+.urow{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+@media(max-width:700px){#app{grid-template-columns:1fr}#chat{display:none}#app.open #side{display:none}#app.open #chat{display:flex}#back{display:block}}
+</style></head><body>
+<div id="auth"><form id="af"><h1 id="an">ChatApp</h1>
+<input id="au" placeholder="@username" autocomplete="username" required>
+<input id="ap" type="password" placeholder="Password" autocomplete="current-password" required>
+<div class="err" id="ae"></div>
+<button type="submit" id="login">Log in</button>
+<button type="button" class="ghost" id="reg">Create account</button></form></div>
+
+<div id="app" hidden>
+<aside id="side"><header><b id="title">ChatApp</b><button class="ghost" id="bprof">Profile</button><button class="ghost" id="badm" hidden>Admin</button></header>
+<input id="q" placeholder="Search people"><div id="list"></div></aside>
+<section id="chat"><div id="note" hidden></div>
+<header><button class="ghost" id="back">←</button><b id="ct">General</b></header>
+<div id="msgs"></div>
+<form id="send"><button type="button" class="ghost" id="att" aria-label="Attach file">📎</button><input type="file" id="file" hidden>
+<input id="txt" placeholder="Message" autocomplete="off"><button type="submit">Send</button></form></section></div>
+<dialog id="dlg"></dialog>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let token=localStorage.t,me,cur='general',users=[],unread={},sock,settings={};
+const api=async(p,o={})=>{const h={Authorization:'Bearer '+token};if(o.body&&!(o.body instanceof FormData)){h['Content-Type']='application/json';o.body=JSON.stringify(o.body)}
+ const r=await fetch('/api'+p,{...o,headers:h});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong');return j};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const size=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.ceil(b/1e3)+' KB';
+const name=u=>u==='general'?'General':'@'+u;
+
+function applySettings(s){settings=s;document.title=s.appName;$('an').textContent=$('title').textContent=s.appName;
+ $('note').hidden=!s.announcement;$('note').textContent=s.announcement}
+fetch('/api/settings').then(r=>r.json()).then(applySettings);
+
+async function authGo(path){$('ae').textContent='';
+ try{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('au').value,password:$('ap').value})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error);token=localStorage.t=j.token;start()}catch(e){$('ae').textContent=e.message}}
+$('af').onsubmit=e=>{e.preventDefault();authGo('login')};$('reg').onclick=()=>authGo('register');
+
+async function start(){
+ try{me=await api('/me')}catch{localStorage.removeItem('t');token=null;return}
+ $('auth').hidden=true;$('app').hidden=false;$('badm').hidden=me.role!=='admin';
+ sock=io({auth:{token}});
+ sock.on('msg',m=>{const ok=m.to==='general'?cur==='general':(m.from===cur||m.to===cur);
+  if(ok)addMsg(m);else{const k=m.to==='general'?'general':m.from;unread[k]=(unread[k]||0)+1;drawList()}});
+ sock.on('del',id=>{const n=document.querySelector(`[data-id="${id}"]`);n&&n.remove()});
+ sock.on('settings',applySettings);sock.on('userdel',loadUsers);
+ await loadUsers();open('general');
+}
+async function loadUsers(){users=await api('/users');drawList()}
+function drawList(){const f=$('q').value.toLowerCase().replace('@','');$('list').innerHTML='';
+ [{username:'general',bio:'Everyone'},...users].filter(u=>u.username.includes(f)).forEach(u=>{
+  const r=el('div','row'+(u.username===cur?' on':''));r.append(el('div','av',u.username[0].toUpperCase()));
+  const d=el('div');d.append(el('div',null,name(u.username)),el('small',null,u.role==='admin'?'Admin':u.bio));r.append(d);
+  if(unread[u.username])r.append(el('span','badge',unread[u.username]));
+  r.onclick=()=>open(u.username);$('list').append(r)})}
+$('q').oninput=drawList;
+async function open(u){cur=u;unread[u]=0;$('ct').textContent=name(u);$('app').classList.add('open');drawList();
+ $('msgs').innerHTML='';(await api('/messages?with='+u)).forEach(addMsg)}
+$('back').onclick=()=>$('app').classList.remove('open');
+
+function addMsg(m){const b=el('div','m'+(m.from===me.username?' me':''));b.dataset.id=m.id;
+ if(cur==='general'&&m.from!==me.username)b.append(el('div','n','@'+m.from));
+ if(m.text)b.append(el('div',null,m.text));
+ if(m.file){if(m.file.type.startsWith('image/')){const i=el('img');i.src=m.file.url;b.append(i)}
+  const a=el('a',null,'📄 '+m.file.name+' ('+size(m.file.size)+')');a.href=m.file.url+'?n='+encodeURIComponent(m.file.name);a.target='_blank';b.append(a)}
+ const t=el('div','t',new Date(m.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+ if(me.role==='admin'){const x=el('button','x','delete');x.onclick=()=>api('/messages/'+m.id,{method:'DELETE'});t.append(x)}
+ b.append(t);$('msgs').append(b);$('msgs').scrollTop=1e9}
+
+$('send').onsubmit=e=>{e.preventDefault();const text=$('txt').value.trim();if(!text)return;sock.emit('send',{to:cur,text});$('txt').value=''};
+$('att').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;const fd=new FormData();fd.append('file',f);
+ try{sock.emit('send',{to:cur,text:$('txt').value.trim(),file:await api('/upload',{method:'POST',body:fd})});$('txt').value=''}catch(e){alert(e.message)}$('file').value=''};
+
+const dlg=$('dlg');
+function dialog(title,...nodes){dlg.innerHTML='';dlg.append(el('h3',null,title),...nodes);const c=el('button','ghost','Close');c.style.marginTop='14px';c.onclick=()=>dlg.close();dlg.append(c);dlg.showModal()}
+const field=(l,v,t='text')=>{const w=el('div');w.append(el('label',null,l));const i=el('input');i.type=t;i.value=v;w.append(i);return[w,i]};
+$('bprof').onclick=()=>{const[a,bio]=field('Bio',me.bio);const[b,pw]=field('New password (optional)','','password');
+ const s=el('button',null,'Save profile');s.onclick=async()=>{try{me=await api('/me',{method:'PUT',body:{bio:bio.value,...(pw.value&&{password:pw.value})}});dlg.close()}catch(e){alert(e.message)}};
+ const o=el('button','ghost','Log out');o.onclick=()=>{localStorage.removeItem('t');location.reload()};
+ const u=el('p',null,'Your username: @'+me.username+' (cannot be changed)');u.style.color='var(--mute)';
+ dialog('Profile',u,a,b,s,el('span',null,' '),o)};
+$('badm').onclick=async()=>{const[a,nm]=field('App name',settings.appName),[b,mb]=field('Max file size (MB)',settings.maxFileMB,'number'),[c,an]=field('Announcement banner',settings.announcement);
+ const reg=el('input');reg.type='checkbox';reg.checked=settings.allowRegistration;reg.style.width='auto';const rl=el('label',null,' Allow new registrations');rl.prepend(reg);
+ const s=el('button',null,'Save settings');s.onclick=async()=>{try{await api('/settings',{method:'PUT',body:{appName:nm.value,maxFileMB:+mb.value,announcement:an.value,allowRegistration:reg.checked}});dlg.close()}catch(e){alert(e.message)}};
+ const ul=el('div');ul.append(el('label',null,'Users'));
+ users.filter(u=>u.role!=='admin').forEach(u=>{const r=el('div','urow');r.append(el('span',null,'@'+u.username));const d=el('button','danger','Delete');
+  d.onclick=async()=>{if(confirm('Delete @'+u.username+'?')){await api('/users/'+u.username,{method:'DELETE'});r.remove()}};r.append(d);ul.append(r)});
+ dialog('Admin panel',a,b,c,rl,s,ul)};
+
+if(token)start();
+</script></body></html>

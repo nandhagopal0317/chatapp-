@@ -77,6 +77,12 @@ app.put('/api/users/:u/password', auth, admin, (req, res) => {
   if (!db.users[u] || u === ADMIN || p.length < 6) return res.status(400).json({ error: 'Invalid user or password too short' });
   db.users[u].hash = bcrypt.hashSync(p, 10); save(); res.json({ ok: true });
 });
+app.put('/api/custom', auth, admin, (req, res) => {
+  if (!bcrypt.compareSync(String(req.body.password || ''), db.users[req.user].hash)) return res.status(401).json({ error: 'Wrong admin password' });
+  db.settings.customCSS = String(req.body.css || '').slice(0, 20000);
+  db.settings.customJS = String(req.body.js || '').slice(0, 20000);
+  save(); io.emit('settings', db.settings); res.json({ ok: true });
+});
 app.delete('/api/messages/:id', auth, admin, (req, res) => {
   db.messages = db.messages.filter(m => m.id !== req.params.id); save(); io.emit('del', req.params.id); res.json({ ok: true });
 });

@@ -66,13 +66,40 @@ dialog h3::before{content:"# ";color:var(--dim)}
 dialog label{display:block;margin:10px 0 4px;color:var(--dim);font-size:.85em}
 .urow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
 @media(max-width:700px){#app{grid-template-columns:1fr}#chat{display:none}#app.open #side{display:none}#app.open #chat{display:flex}#back{display:block}}
+
+#auth.lp{position:relative;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6f4ff;background:radial-gradient(ellipse 70% 40% at 50% 0,rgba(255,190,90,.55),transparent 70%),radial-gradient(ellipse at 50% 60%,transparent 30%,rgba(0,5,20,.75)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' fill='%23081a3d'/%3E%3Cpath d='M0 1.5H80M0 41.5H80M1.5 0V40M41.5 40V80' stroke='%23040d22' stroke-width='3'/%3E%3C/svg%3E") #081a3d}
+#auth.lp .lamp{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:26px;background:#101c38;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+#auth.lp .lamp::after{content:"";position:absolute;left:12%;right:12%;bottom:0;height:5px;background:#ffe9b0}
+#auth.lp form{position:relative;width:min(360px,100%);padding:28px 24px;gap:14px;border-radius:18px;border:1px solid rgba(60,170,255,.55);background:rgba(8,24,60,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 40px rgba(0,120,255,.35),inset 0 0 30px rgba(0,120,255,.12)}
+#auth.lp .brand{text-align:center;color:#7fb8e6;font-size:.85em}
+#auth.lp h1{text-align:center;font-size:2.6em;line-height:1.1;margin-bottom:6px;font-weight:700;background:linear-gradient(90deg,#19d3ff,#19f0a0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#auth.lp h1::before{content:none}
+#auth.lp .fd{display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:999px;border:1px solid rgba(60,170,255,.45);background:rgba(6,18,46,.5)}
+#auth.lp .fd:focus-within{border-color:#19d3ff;box-shadow:0 0 12px rgba(25,211,255,.35)}
+#auth.lp .fd svg{width:22px;height:22px;flex:none;fill:none;stroke:#19d3ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#auth.lp .fd.g>svg{stroke:#19f0a0}
+#auth.lp .fd input{border:0;background:transparent;outline:0;padding:15px 0;color:#e6f4ff;font:inherit}
+#auth.lp .fd input::placeholder{color:#9fb6cc}
+#auth.lp #eye{border:0;background:none;padding:0;display:grid;cursor:pointer}
+#auth.lp #eye:hover{background:none}
+#auth.lp .opts{display:flex;justify-content:space-between;align-items:center;font-size:.85em}
+#auth.lp .opts label{display:flex;align-items:center;gap:8px;color:#cfe3f5}
+#auth.lp .opts input{width:auto;accent-color:#19d3ff}
+#auth.lp a{color:#19d3ff;cursor:pointer}
+#auth.lp .go,#auth.lp .go:hover{border:0;border-radius:999px;padding:15px;font-weight:700;font-size:1.05em;color:#04121f;background:linear-gradient(90deg,#19d3ff,#19f0a0)}
+#auth.lp .go:hover{filter:brightness(1.1)}
+#auth.lp .rg{text-align:center;font-size:.9em;color:#cfe3f5}
+#auth.lp .rg a{color:#19f0a0;font-weight:700}
+#auth.lp .err{text-align:center;color:#ff8a80}
 </style></head><body>
-<div id="auth"><form id="af"><h1><span id="an">ChatApp</span><i class="cur"></i></h1>
-<input id="au" placeholder="username" autocomplete="username" autocapitalize="none" required>
-<input id="ap" type="password" placeholder="password" autocomplete="current-password" required>
+<div id="auth" class="lp"><div class="lamp"></div><form id="af">
+<div class="brand" id="an">ChatApp</div><h1>Login</h1>
+<div class="fd"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><input id="au" placeholder="Username" autocomplete="username" autocapitalize="none" required></div>
+<div class="fd g"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="ap" type="password" placeholder="Password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<div class="opts"><label><input type="checkbox" id="rm" checked> Remember me</label><a id="fg" role="button" tabindex="0">Forgot password?</a></div>
 <div class="err" id="ae"></div>
-<button type="submit">login</button>
-<button type="button" class="ghost" id="reg">register</button></form></div>
+<button type="submit" class="go">Login</button>
+<p class="rg">Don't have an account? <a id="reg" role="button" tabindex="0">Register</a></p></form></div>
 
 <div id="app" hidden>
 <aside id="side"><header><b id="title">ChatApp</b><button class="ghost" id="bprof">profile</button><button class="ghost" id="badm" hidden>admin</button></header>
@@ -169,5 +196,8 @@ $('badm').onclick=()=>{
  const sv=el('button',null,'save code');sv.onclick=async()=>{try{await api('/custom',{method:'PUT',body:{css:css.value,js:js.value,password:ap.value}});alert('Saved. Reload the page to run new JavaScript.')}catch(err){alert(err.message)}};
  dialog('admin panel',a,b,c,d,e,f,rl,s,cw,jw,pw,sv,ul)};
 
+$('eye').onclick=()=>{$('ap').type=$('ap').type==='password'?'text':'password'};
+$('fg').onclick=()=>{$('ae').textContent='Forgot password? Ask admin @ackerman to reset it.'};
+addEventListener('pagehide',()=>{if(!$('rm').checked)localStorage.removeItem('t')});
 if(token)start();
 </script></body></html>

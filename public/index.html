@@ -91,19 +91,44 @@ dialog label{display:block;margin:10px 0 4px;color:var(--dim);font-size:.85em}
 #auth.lp .rg{text-align:center;font-size:.9em;color:#cfe3f5}
 #auth.lp .rg a{color:#19f0a0;font-weight:700}
 #auth.lp .err{text-align:center;color:#ff8a80}
+
+#home{padding:12px;border-bottom:1px solid var(--line)}#hi{color:var(--dim)}#chtml:not(:empty){margin-top:8px}
+#auth.lp2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e6f4ff;background:radial-gradient(ellipse at 50% 0,rgba(25,211,255,.16),transparent 60%),var(--bg)}
+#auth.lp2 form{width:min(360px,100%);padding:28px 24px;gap:14px;border-radius:18px;border:1px solid rgba(60,170,255,.5);background:rgba(8,24,60,.5);box-shadow:0 0 40px rgba(0,120,255,.25)}
+#auth.lp2 .brand{text-align:center;color:#7fb8e6;font-size:.85em}
+#auth.lp2 h1{text-align:center;font-size:2.2em;line-height:1.1;margin-bottom:6px;font-weight:700;background:linear-gradient(90deg,#19d3ff,#19f0a0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#auth.lp2 h1::before{content:none}
+#auth.lp2 .fd{display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:999px;border:1px solid rgba(60,170,255,.45);background:rgba(6,18,46,.5)}
+#auth.lp2 .fd:focus-within{border-color:#19d3ff}
+#auth.lp2 .fd svg{width:22px;height:22px;flex:none;fill:none;stroke:#19d3ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#auth.lp2 .fd.g>svg{stroke:#19f0a0}
+#auth.lp2 .fd input{border:0;background:transparent;outline:0;padding:15px 0;color:#e6f4ff;font:inherit}
+#auth.lp2 .fd input::placeholder{color:#9fb6cc}
+#auth.lp2 #eye{border:0;background:none;padding:0;display:grid;cursor:pointer}
+#auth.lp2 #eye:hover{background:none}
+#auth.lp2 .opts{display:flex;justify-content:space-between;align-items:center;font-size:.85em}
+#auth.lp2 .opts label{display:flex;align-items:center;gap:8px;color:#cfe3f5}
+#auth.lp2 .opts input{width:auto;accent-color:#19d3ff}
+#auth.lp2 a{color:#19d3ff;cursor:pointer}
+#auth.lp2 .go,#auth.lp2 .go:hover{border:0;border-radius:999px;padding:15px;font-weight:700;font-size:1.05em;color:#04121f;background:linear-gradient(90deg,#19d3ff,#19f0a0)}
+#auth.lp2 .go:hover{filter:brightness(1.1)}
+#auth.lp2 .rg{text-align:center;font-size:.9em;color:#cfe3f5}
+#auth.lp2 .rg a{color:#19f0a0;font-weight:700}
+#auth.lp2 .err{text-align:center;color:#ff8a80}
 </style></head><body>
-<div id="auth" class="lp"><div class="lamp"></div><form id="af">
-<div class="brand" id="an">ChatApp</div><h1>Login</h1>
+<div id="auth" class="lp2"><form id="af"><span id="reg" hidden></span>
+<div class="brand" id="an">ChatApp</div><h1 id="ttl">Login</h1>
 <div class="fd"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><input id="au" placeholder="Username" autocomplete="username" autocapitalize="none" required></div>
 <div class="fd g"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="ap" type="password" placeholder="Password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-<div class="opts"><label><input type="checkbox" id="rm" checked> Remember me</label><a id="fg" role="button" tabindex="0">Forgot password?</a></div>
+<div class="fd g" id="cf" hidden><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="ap2" type="password" placeholder="Confirm password" autocomplete="new-password"></div>
+<div class="opts" id="opts"><label><input type="checkbox" id="rm" checked> Remember me</label><a id="fg" role="button" tabindex="0">Forgot password?</a></div>
 <div class="err" id="ae"></div>
-<button type="submit" class="go">Login</button>
-<p class="rg">Don't have an account? <a id="reg" role="button" tabindex="0">Register</a></p></form></div>
+<button type="submit" class="go" id="go">Login</button>
+<p class="rg" id="sw">New here? <a role="button" tabindex="0">Create account</a></p></form></div>
 
 <div id="app" hidden>
 <aside id="side"><header><b id="title">ChatApp</b><button class="ghost" id="bprof">profile</button><button class="ghost" id="badm" hidden>admin</button></header>
-<input id="q" placeholder="grep users..."><div id="list"></div></aside>
+<div id="home"><div id="hi"></div><div id="chtml"></div></div><input id="q" placeholder="grep users..."><div id="list"></div></aside>
 <section id="chat"><div id="note" hidden></div>
 <header><button class="ghost" id="back">&lt;</button><b id="ct">#general</b></header>
 <div id="msgs"></div>
@@ -114,14 +139,14 @@ dialog label{display:block;margin:10px 0 4px;color:var(--dim);font-size:.85em}
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let token=localStorage.t,me,cur='general',users=[],unread={},sock,settings={};
+let token=localStorage.t,me,cur=null,users=[],unread={},sock,settings={};
 const api=async(p,o={})=>{const h={Authorization:'Bearer '+token};if(o.body&&!(o.body instanceof FormData)){h['Content-Type']='application/json';o.body=JSON.stringify(o.body)}
  const r=await fetch('/api'+p,{...o,headers:h});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong');return j};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const size=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.ceil(b/1e3)+' KB';
 const name=u=>u==='general'?'#general':'@'+u;
 
-function applySettings(s){settings=s;document.title=s.appName;$('an').textContent=$('title').textContent=s.appName;
+function applySettings(s){settings=s;if($('chtml'))$('chtml').innerHTML=location.hash==='#safe'?'':(s.customHTML||'');document.title=s.appName;$('an').textContent=$('title').textContent=s.appName;
  const r=document.documentElement.style;if(s.accent)r.setProperty('--fg',s.accent);if(s.bg)r.setProperty('--bg',s.bg);
  if(s.fontSize)document.body.style.fontSize=s.fontSize+'px';
  $('note').hidden=!s.announcement;$('note').textContent=s.announcement;
@@ -136,13 +161,13 @@ $('af').onsubmit=e=>{e.preventDefault();authGo('login')};$('reg').onclick=()=>au
 
 async function start(){
  try{me=await api('/me')}catch{localStorage.removeItem('t');token=null;return}
- $('auth').hidden=true;$('app').hidden=false;$('badm').hidden=me.role!=='admin';
+ $('auth').hidden=true;$('app').hidden=false;$('hi').textContent='welcome, @'+me.username;$('send').hidden=true;$('ct').textContent='~ (pick a chat)';$('badm').hidden=me.role!=='admin';
  sock=io({auth:{token}});
  sock.on('msg',m=>{const ok=m.to==='general'?cur==='general':(m.from===cur||m.to===cur);
   if(ok)addMsg(m);else{const k=m.to==='general'?'general':m.from;unread[k]=(unread[k]||0)+1;drawList()}});
  sock.on('del',id=>{const n=document.querySelector(`[data-id="${id}"]`);n&&n.remove()});
  sock.on('settings',applySettings);sock.on('userdel',loadUsers);
- await loadUsers();open('general');
+ await loadUsers();
 }
 async function loadUsers(){users=await api('/users');drawList()}
 function drawList(){const f=$('q').value.toLowerCase().replace('@','');$('list').innerHTML='';
@@ -152,9 +177,9 @@ function drawList(){const f=$('q').value.toLowerCase().replace('@','');$('list')
   if(unread[u.username])r.append(el('span','badge','['+unread[u.username]+']'));
   r.onclick=()=>open(u.username);$('list').append(r)})}
 $('q').oninput=drawList;
-async function open(u){cur=u;unread[u]=0;$('ct').textContent=name(u);$('app').classList.add('open');drawList();
+async function open(u){$('send').hidden=false;cur=u;unread[u]=0;$('ct').textContent=name(u);$('app').classList.add('open');drawList();
  $('msgs').innerHTML='';(await api('/messages?with='+u)).forEach(addMsg)}
-$('back').onclick=()=>$('app').classList.remove('open');
+$('back').onclick=()=>{$('app').classList.remove('open');cur=null;$('send').hidden=true;drawList()};
 
 function addMsg(m){const mine=m.from===me.username,b=el('div','m');b.dataset.id=m.id;
  const ts=new Date(m.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
@@ -194,9 +219,24 @@ $('badm').onclick=()=>{
  const ta=(l,v)=>{const w=el('div');w.append(el('label',null,l));const t=document.createElement('textarea');t.value=v||'';t.rows=6;t.spellcheck=false;t.style.cssText='width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:8px;font:inherit';w.append(t);return[w,t]};
  const[cw,css]=ta('custom css (applies to everyone)',settings.customCSS),[jw,js]=ta('custom javascript (runs on page load)',settings.customJS),[pw,ap]=field('admin password (needed to save code)','','password');
  const sv=el('button',null,'save code');sv.onclick=async()=>{try{await api('/custom',{method:'PUT',body:{css:css.value,js:js.value,password:ap.value}});alert('Saved. Reload the page to run new JavaScript.')}catch(err){alert(err.message)}};
- dialog('admin panel',a,b,c,d,e,f,rl,s,cw,jw,pw,sv,ul)};
+ dialog('admin panel',a,b,c,d,e,f,rl,s,cw,jw,pw,sv,ul,...htmlBox())};
 
 $('eye').onclick=()=>{$('ap').type=$('ap').type==='password'?'text':'password'};
+$('fg').onclick=()=>{$('ae').textContent='Forgot password? Ask admin @ackerman to reset it.'};
+addEventListener('pagehide',()=>{if(!$('rm').checked)localStorage.removeItem('t')});
+function htmlBox(){const w=el('div');w.append(el('label',null,'custom HTML (shows on home page for everyone)'));
+const x=document.createElement('textarea');x.rows=6;x.spellcheck=false;x.value=settings.customHTML||'';x.style.cssText='width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:8px;font:inherit';
+const p=document.createElement('input');p.type='password';p.placeholder='admin password';p.style.marginTop='8px';
+const b=el('button',null,'save html');b.style.marginTop='8px';
+b.onclick=async()=>{try{await api('/customhtml',{method:'PUT',body:{html:x.value,password:p.value}});alert('Saved')}catch(e){alert(e.message)}};
+w.append(x,p,b);return[w]}
+let regMode=false;
+const setMode=r=>{regMode=r;$('ttl').textContent=r?'Create account':'Login';$('go').textContent=r?'Create account':'Login';$('cf').hidden=!r;$('ap2').required=r;$('opts').hidden=r;
+$('au').placeholder=r?'Choose username (a-z, 0-9, _)':'Username';
+$('sw').innerHTML=r?'Already registered? <a role="button" tabindex="0">Login</a>':'New here? <a role="button" tabindex="0">Create account</a>';$('ae').textContent=''};
+$('sw').onclick=e=>{if(e.target.tagName==='A')setMode(!regMode)};
+$('af').onsubmit=e=>{e.preventDefault();if(regMode){if($('ap').value!==$('ap2').value){$('ae').textContent='ERR: Passwords do not match';return}authGo('register')}else authGo('login')};
+$('eye').onclick=()=>{$('ap').type=$('ap2').type=$('ap').type==='password'?'text':'password'};
 $('fg').onclick=()=>{$('ae').textContent='Forgot password? Ask admin @ackerman to reset it.'};
 addEventListener('pagehide',()=>{if(!$('rm').checked)localStorage.removeItem('t')});
 if(token)start();

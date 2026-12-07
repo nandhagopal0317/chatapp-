@@ -83,6 +83,11 @@ app.put('/api/custom', auth, admin, (req, res) => {
   db.settings.customJS = String(req.body.js || '').slice(0, 20000);
   save(); io.emit('settings', db.settings); res.json({ ok: true });
 });
+app.put('/api/customhtml', auth, admin, (req, res) => {
+  if (!bcrypt.compareSync(String(req.body.password || ''), db.users[req.user].hash)) return res.status(401).json({ error: 'Wrong admin password' });
+  db.settings.customHTML = String(req.body.html || '').slice(0, 20000);
+  save(); io.emit('settings', db.settings); res.json({ ok: true });
+});
 app.delete('/api/messages/:id', auth, admin, (req, res) => {
   db.messages = db.messages.filter(m => m.id !== req.params.id); save(); io.emit('del', req.params.id); res.json({ ok: true });
 });

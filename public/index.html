@@ -146,7 +146,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const size=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.ceil(b/1e3)+' KB';
 const name=u=>u==='general'?'#general':'@'+u;
 
-function applySettings(s){settings=s;if($('chtml'))$('chtml').innerHTML=location.hash==='#safe'?'':(s.customHTML||'');document.title=s.appName;$('an').textContent=$('title').textContent=s.appName;
+function applySettings(s){settings=s;applyBS(!!s.bootstrap&&location.hash!=='#safe');if($('chtml'))$('chtml').innerHTML=location.hash==='#safe'?'':(s.customHTML||'');document.title=s.appName;$('an').textContent=$('title').textContent=s.appName;
  const r=document.documentElement.style;if(s.accent)r.setProperty('--fg',s.accent);if(s.bg)r.setProperty('--bg',s.bg);
  if(s.fontSize)document.body.style.fontSize=s.fontSize+'px';
  $('note').hidden=!s.announcement;$('note').textContent=s.announcement;
@@ -219,7 +219,7 @@ $('badm').onclick=()=>{
  const ta=(l,v)=>{const w=el('div');w.append(el('label',null,l));const t=document.createElement('textarea');t.value=v||'';t.rows=6;t.spellcheck=false;t.style.cssText='width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:8px;font:inherit';w.append(t);return[w,t]};
  const[cw,css]=ta('custom css (applies to everyone)',settings.customCSS),[jw,js]=ta('custom javascript (runs on page load)',settings.customJS),[pw,ap]=field('admin password (needed to save code)','','password');
  const sv=el('button',null,'save code');sv.onclick=async()=>{try{await api('/custom',{method:'PUT',body:{css:css.value,js:js.value,password:ap.value}});alert('Saved. Reload the page to run new JavaScript.')}catch(err){alert(err.message)}};
- dialog('admin panel',a,b,c,d,e,f,rl,s,cw,jw,pw,sv,ul,...htmlBox())};
+ dialog('admin panel',a,b,c,d,e,f,rl,s,cw,jw,pw,sv,ul,...htmlBox(),...bsBox())};
 
 $('eye').onclick=()=>{$('ap').type=$('ap').type==='password'?'text':'password'};
 $('fg').onclick=()=>{$('ae').textContent='Forgot password? Ask admin @ackerman to reset it.'};
@@ -239,5 +239,13 @@ $('af').onsubmit=e=>{e.preventDefault();if(regMode){if($('ap').value!==$('ap2').
 $('eye').onclick=()=>{$('ap').type=$('ap2').type=$('ap').type==='password'?'text':'password'};
 $('fg').onclick=()=>{$('ae').textContent='Forgot password? Ask admin @ackerman to reset it.'};
 addEventListener('pagehide',()=>{if(!$('rm').checked)localStorage.removeItem('t')});
+function applyBS(on){let l=document.getElementById('bs');
+if(on&&!l){l=document.createElement('link');l.id='bs';l.rel='stylesheet';l.href='/vendor/bootstrap/css/bootstrap.min.css';document.head.prepend(l);
+const j=document.createElement('script');j.id='bsj';j.src='/vendor/bootstrap/js/bootstrap.bundle.min.js';document.body.append(j);document.documentElement.setAttribute('data-bs-theme','dark')}
+else if(!on&&l){l.remove();const j=document.getElementById('bsj');if(j)j.remove()}}
+function bsBox(){const w=el('div');const c=el('input');c.type='checkbox';c.checked=!!settings.bootstrap;c.style.width='auto';
+const l=el('label',null,' enable Bootstrap 5 for custom HTML');l.prepend(c);
+c.onchange=async()=>{try{await api('/bootstrap',{method:'PUT',body:{on:c.checked}})}catch(e){alert(e.message);c.checked=!c.checked}};
+w.append(l);return[w]}
 if(token)start();
 </script></body></html>

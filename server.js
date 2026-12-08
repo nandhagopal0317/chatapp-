@@ -23,7 +23,8 @@ const auth = (req, res, next) => {
 };
 const admin = (req, res, next) => db.users[req.user].role === 'admin' ? next() : res.status(403).json({ error: 'Only the admin can change this' });
 
-const app = express(), server = http.createServer(app), io = new Server(server);
+const app = express(), hasCert = fs.existsSync(path.join(__dirname, 'key.pem')) && fs.existsSync(path.join(__dirname, 'cert.pem')),
+  server = hasCert ? require('https').createServer({ key: fs.readFileSync(path.join(__dirname, 'key.pem')), cert: fs.readFileSync(path.join(__dirname, 'cert.pem')) }, app) : http.createServer(app), io = new Server(server);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/vendor/bootstrap', express.static(path.join(__dirname, 'node_modules/bootstrap/dist')));
@@ -92,11 +93,19 @@ app.put('/api/customhtml', auth, admin, (req, res) => {
 app.put('/api/bootstrap', auth, admin, (req, res) => {
   db.settings.bootstrap = !!req.body.on; save(); io.emit('settings', db.settings); res.json({ ok: true });
 });
-app.delete('/api/messages/:id', auth, admin, (req, res) => {
+app.delete('/api/messages/:id', auth, (req, res) => {
+  const mm = db.messages.find(x => x.id === req.params.id);
+  if (!mm || (mm.from !== req.user && db.users[req.user].role !== 'admin')) return res.status(403).json({ error: 'You can delete only your own messages' });
   db.messages = db.messages.filter(m => m.id !== req.params.id); save(); io.emit('del', req.params.id); res.json({ ok: true });
 });
 
 // ---- messages & files ----
+app.put('/api/messages/:id/pin', auth, (req, res) => {
+  const m = db.messages.find(x => x.id === req.params.id);
+  const ok = m && (db.users[req.user].role === 'admin' || (m.to !== 'general' && (m.from === req.user || m.to === req.user)));
+  if (!ok) return res.status(403).json({ error: 'Only admin can pin in General' });
+  m.pinned = !m.pinned; save(); io.emit('pin', { id: m.id, pinned: m.pinned }); res.json({ pinned: m.pinned });
+});
 app.get('/api/messages', auth, (req, res) => {
   const w = req.query.with, me = req.user;
   res.json(db.messages.filter(m => w === 'general' ? m.to === 'general' : m.to !== 'general' && ((m.from === me && m.to === w) || (m.from === w && m.to === me))).slice(-200));
@@ -118,6 +127,7 @@ io.use((s, next) => {
 });
 io.on('connection', s => {
   s.join(s.user);
+  ['call:offer', 'call:answer', 'call:ice', 'call:end'].forEach(ev => s.on(ev, d => { if (d && d.to !== s.user && db.users[d.to]) io.to(d.to).emit(ev, { ...d, from: s.user }); }));
   s.on('send', d => {
     if (!d || (d.to !== 'general' && !db.users[d.to])) return;
     const f = d.file && String(d.file.url).startsWith('/uploads/') ? { url: d.file.url, name: String(d.file.name).slice(0, 100), size: +d.file.size || 0, type: String(d.file.type || '') } : null;

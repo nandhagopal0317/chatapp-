@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>ChatApp</title>
+<title>ChatApp</title><script>document.documentElement.dataset.theme=localStorage.theme||'light'</script>
 <style>
 :root{--bg:#000000;--fg:#3dff9a;--cy:#4fd8ff;--am:#ffb000;--rd:#ff5f56;
 --dim:color-mix(in srgb,var(--fg) 55%,#888);
@@ -115,9 +115,32 @@ dialog label{display:block;margin:10px 0 4px;color:var(--dim);font-size:.85em}
 #auth.lp2 .rg{text-align:center;font-size:.9em;color:#cfe3f5}
 #auth.lp2 .rg a{color:#19f0a0;font-weight:700}
 #auth.lp2 .err{text-align:center;color:#ff8a80}
+
+:root[data-theme=light]{--bg:#f3fbf7;--fg:#0b6b3f;--cy:#0a6fa0;--am:#a35f00;--rd:#c0392b}
+:root[data-theme=light] .tx{color:#0b2a1c}
+:root[data-theme=light] #auth.lp2 form{background:#0c2347}
+#auth.lp2 form{position:relative}
+#app{padding-right:64px}
+#chat header b{flex:1}
+.x{display:none!important}
+.m{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.m.pinned{border-left:2px solid var(--am);padding-left:6px}
+#pins{padding:6px 12px;border-bottom:1px solid var(--am);color:var(--am);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nav{position:fixed;right:6px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:10px;padding:10px 6px;max-height:min(64vh,340px);overflow-y:auto;scroll-snap-type:y mandatory;border:1px solid var(--line);border-radius:32px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(8px);scrollbar-width:none}
+#nav::-webkit-scrollbar{display:none}
+#nav button{flex:none;width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;display:grid;place-items:center;scroll-snap-align:center;border-color:var(--line)}
+#mm{position:fixed;z-index:90;background:var(--bg);border:1px solid var(--fg);display:flex;flex-direction:column;min-width:110px}
+#mm button{border:0;border-bottom:1px solid var(--line);text-align:left}
+#call{position:fixed;inset:0;z-index:70;background:#000;display:grid;place-items:center}
+#rv{width:100%;height:100%;object-fit:cover;background:#000}
+#lv{position:absolute;right:12px;top:12px;width:110px;height:150px;object-fit:cover;border:1px solid var(--fg);background:#111;z-index:2}
+#cn{position:absolute;top:14px;left:14px;color:#fff;z-index:2;text-shadow:0 0 4px #000}
+#cbar{position:absolute;bottom:28px;display:flex;gap:14px;z-index:2}
+#cbar button{border-radius:50px;padding:14px 18px;background:#000a;color:#fff;border-color:#fff}
+#inc{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:80;background:var(--bg);color:var(--fg);border:1px solid var(--fg);padding:14px;width:min(320px,92vw);display:grid;gap:10px;text-align:center}
 </style></head><body>
 <div id="auth" class="lp2"><form id="af"><span id="reg" hidden></span>
-<div class="brand" id="an">ChatApp</div><h1 id="ttl">Login</h1>
+<button type="button" class="tgl ghost" style="position:absolute;top:10px;right:10px;border:0;font-size:20px">☀️</button><div class="brand" id="an">ChatApp</div><h1 id="ttl">Login</h1>
 <div class="fd"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><input id="au" placeholder="Username" autocomplete="username" autocapitalize="none" required></div>
 <div class="fd g"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="ap" type="password" placeholder="Password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Show password"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 <div class="fd g" id="cf" hidden><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="ap2" type="password" placeholder="Confirm password" autocomplete="new-password"></div>
@@ -126,15 +149,17 @@ dialog label{display:block;margin:10px 0 4px;color:var(--dim);font-size:.85em}
 <button type="submit" class="go" id="go">Login</button>
 <p class="rg" id="sw">New here? <a role="button" tabindex="0">Create account</a></p></form></div>
 
-<div id="app" hidden>
+<div id="app" hidden><nav id="nav" aria-label="Menu"><button id="nh" aria-label="Home">🏠</button><button id="nc" aria-label="Calls">📞</button><button id="ns" aria-label="Settings">⚙️</button><button id="np" aria-label="Profile">👤</button><button id="na" aria-label="Admin" hidden>🛡️</button><button class="tgl" aria-label="Theme">☀️</button></nav>
 <aside id="side"><header><b id="title">ChatApp</b><button class="ghost" id="bprof">profile</button><button class="ghost" id="badm" hidden>admin</button></header>
 <div id="home"><div id="hi"></div><div id="chtml"></div></div><input id="q" placeholder="grep users..."><div id="list"></div></aside>
 <section id="chat"><div id="note" hidden></div>
-<header><button class="ghost" id="back">&lt;</button><b id="ct">#general</b></header>
-<div id="msgs"></div>
+<header><button class="ghost" id="back">&lt;</button><b id="ct">#general</b><span id="cbtn" hidden><button class="ghost" id="vc" aria-label="Video call">📹</button> <button class="ghost" id="ac" aria-label="Voice call">📞</button></span></header>
+<div id="pins" hidden></div><div id="msgs"></div>
 <form id="send"><button type="button" class="ghost" id="att" aria-label="Attach file">[+]</button><input type="file" id="file" hidden>
 <span>&gt;</span><input id="txt" placeholder="type message..." autocomplete="off"><button type="submit">send</button></form></section></div>
 <dialog id="dlg"></dialog>
+<div id="call" hidden><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video><div id="cn"></div><div id="cbar"><button id="mt">🎤</button><button id="cm">📷</button><button id="ce" class="danger">end</button></div></div>
+<div id="inc" hidden><div id="inn"></div><div><button id="ia">accept</button> <button id="ix" class="danger">decline</button></div></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -147,8 +172,8 @@ const size=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.ceil(b/1e3)+' KB';
 const name=u=>u==='general'?'#general':'@'+u;
 
 function applySettings(s){settings=s;applyBS(!!s.bootstrap&&location.hash!=='#safe');if($('chtml'))$('chtml').innerHTML=location.hash==='#safe'?'':(s.customHTML||'');document.title=s.appName;$('an').textContent=$('title').textContent=s.appName;
- const r=document.documentElement.style;if(s.accent)r.setProperty('--fg',s.accent);if(s.bg)r.setProperty('--bg',s.bg);
- if(s.fontSize)document.body.style.fontSize=s.fontSize+'px';
+ const r=document.documentElement.style;
+ if(s.fontSize)document.body.style.fontSize=s.fontSize+'px';if(localStorage.fs)document.body.style.fontSize=localStorage.fs+'px';
  $('note').hidden=!s.announcement;$('note').textContent=s.announcement;
  if(location.hash!=='#safe'){let st=$('cc');if(!st){st=el('style');st.id='cc';document.head.append(st)}st.textContent=s.customCSS||'';
  if(!window.jsRan&&s.customJS){window.jsRan=1;try{new Function(s.customJS)()}catch(x){console.error(x)}}}}
@@ -161,8 +186,8 @@ $('af').onsubmit=e=>{e.preventDefault();authGo('login')};$('reg').onclick=()=>au
 
 async function start(){
  try{me=await api('/me')}catch{localStorage.removeItem('t');token=null;return}
- $('auth').hidden=true;$('app').hidden=false;$('hi').textContent='welcome, @'+me.username;$('send').hidden=true;$('ct').textContent='~ (pick a chat)';$('badm').hidden=me.role!=='admin';
- sock=io({auth:{token}});
+ $('auth').hidden=true;$('app').hidden=false;$('hi').textContent='welcome, @'+me.username;$('send').hidden=true;$('ct').textContent='~ (pick a chat)';$('badm').hidden=me.role!=='admin';$('na').hidden=me.role!=='admin';
+ sock=io({auth:{token}});bindSock();
  sock.on('msg',m=>{const ok=m.to==='general'?cur==='general':(m.from===cur||m.to===cur);
   if(ok)addMsg(m);else{const k=m.to==='general'?'general':m.from;unread[k]=(unread[k]||0)+1;drawList()}});
  sock.on('del',id=>{const n=document.querySelector(`[data-id="${id}"]`);n&&n.remove()});
@@ -196,7 +221,7 @@ $('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;const fd=ne
  try{sock.emit('send',{to:cur,text:$('txt').value.trim(),file:await api('/upload',{method:'POST',body:fd})});$('txt').value=''}catch(e){alert(e.message)}$('file').value=''};
 
 const dlg=$('dlg');
-function dialog(title,...nodes){dlg.innerHTML='';dlg.append(el('h3',null,title),...nodes);const c=el('button','ghost','close');c.style.marginTop='14px';c.onclick=()=>dlg.close();dlg.append(c);dlg.showModal()}
+function dialog(title,...nodes){dlg.innerHTML='';dlg.append(el('h3',null,title),...nodes);dlg.showModal()}
 const field=(l,v,t='text')=>{const w=el('div');w.append(el('label',null,l));const i=el('input');i.type=t;i.value=v;w.append(i);return[w,i]};
 $('bprof').onclick=()=>{const[a,bio]=field('bio',me.bio);const[b,pw]=field('new password (optional)','','password');
  const s=el('button',null,'save');s.onclick=async()=>{try{me=await api('/me',{method:'PUT',body:{bio:bio.value,...(pw.value&&{password:pw.value})}});dlg.close()}catch(e){alert(e.message)}};
@@ -219,7 +244,7 @@ $('badm').onclick=()=>{
  const ta=(l,v)=>{const w=el('div');w.append(el('label',null,l));const t=document.createElement('textarea');t.value=v||'';t.rows=6;t.spellcheck=false;t.style.cssText='width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);padding:8px;font:inherit';w.append(t);return[w,t]};
  const[cw,css]=ta('custom css (applies to everyone)',settings.customCSS),[jw,js]=ta('custom javascript (runs on page load)',settings.customJS),[pw,ap]=field('admin password (needed to save code)','','password');
  const sv=el('button',null,'save code');sv.onclick=async()=>{try{await api('/custom',{method:'PUT',body:{css:css.value,js:js.value,password:ap.value}});alert('Saved. Reload the page to run new JavaScript.')}catch(err){alert(err.message)}};
- dialog('admin panel',a,b,c,d,e,f,rl,s,cw,jw,pw,sv,ul,...htmlBox(),...bsBox())};
+ dialog('admin panel',a,b,c,f,rl,s,cw,jw,pw,sv,ul,...htmlBox(),...bsBox())};
 
 $('eye').onclick=()=>{$('ap').type=$('ap').type==='password'?'text':'password'};
 $('fg').onclick=()=>{$('ae').textContent='Forgot password? Ask admin @ackerman to reset it.'};
@@ -247,5 +272,90 @@ function bsBox(){const w=el('div');const c=el('input');c.type='checkbox';c.check
 const l=el('label',null,' enable Bootstrap 5 for custom HTML');l.prepend(c);
 c.onchange=async()=>{try{await api('/bootstrap',{method:'PUT',body:{on:c.checked}})}catch(e){alert(e.message);c.checked=!c.checked}};
 w.append(l);return[w]}
+const setTheme=th=>{document.documentElement.dataset.theme=th;localStorage.theme=th;document.querySelectorAll('.tgl').forEach(b=>b.textContent=th==='light'?'☀️':'🌙')};
+const toggleTheme=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+document.querySelectorAll('.tgl').forEach(b=>b.onclick=toggleTheme);setTheme(localStorage.theme||'light');
+let sx=0,sy=0;dlg.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+dlg.addEventListener('touchend',e=>{const p=e.changedTouches[0];if(p.clientX-sx>80&&Math.abs(p.clientY-sy)<60)dlg.close()});
+function openSettings(){const tb=el('button',null,'switch theme');tb.onclick=toggleTheme;
+ const fz=document.createElement('input');fz.type='range';fz.min=12;fz.max=22;fz.value=parseInt(getComputedStyle(document.body).fontSize)||14;
+ fz.oninput=()=>{localStorage.fs=fz.value;document.body.style.fontSize=fz.value+'px'};
+ const sn=el('input');sn.type='checkbox';sn.checked=localStorage.snd!=='0';sn.style.width='auto';sn.onchange=()=>{localStorage.snd=sn.checked?'1':'0'};
+ const sl=el('label',null,' message sound');sl.prepend(sn);
+ const pf=el('button','ghost','profile');pf.onclick=()=>{dlg.close();$('bprof').click()};
+ const lo=el('button','ghost','logout');lo.onclick=()=>{localStorage.removeItem('t');location.reload()};
+ const row=el('div');row.style.cssText='display:flex;gap:8px;margin-top:12px';row.append(pf,lo);
+ const tip=el('p',null,'tip: swipe right to close any window');tip.style.cssText='margin-top:12px;color:var(--dim);font-size:.85em';
+ dialog('settings',el('label',null,'theme'),tb,el('label',null,'font size'),fz,sl,row,tip)}
+function openCalls(){const list=el('div');
+ users.forEach(u=>{const r=el('div','urow');r.append(el('span',null,'@'+u.username));const v=el('button','ghost','📹'),a=el('button','ghost','📞');
+  v.onclick=()=>{dlg.close();startCall(u.username,true)};a.onclick=()=>{dlg.close();startCall(u.username,false)};const g=el('span');g.append(a,v);r.append(g);list.append(r)});
+ if(!users.length)list.append(el('p',null,'no users yet'));dialog('calls',list)}
+$('nh').onclick=()=>$('back').click();$('nc').onclick=openCalls;$('ns').onclick=openSettings;$('np').onclick=()=>$('bprof').click();$('na').onclick=()=>$('badm').click();
+
+let M={};
+const closeMenu=()=>{const o=$('mm');o&&o.remove()};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#mm'))closeMenu()},true);
+function beep(){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(c.currentTime+.15)}catch{}}
+async function shareMsg(m){const x='@'+m.from+': '+(m.text||(m.file?m.file.name:''));
+ try{if(navigator.share){await navigator.share({text:x});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(x);alert('Copied to clipboard')}catch{prompt('Copy this message:',x)}}
+function showMenu(m,x,y){closeMenu();const mm=el('div');mm.id='mm';
+ const add=(txt,c,f)=>{const b=el('button',c,txt);b.onclick=()=>{closeMenu();f()};mm.append(b)};
+ if(me.role==='admin'||m.to!=='general')add(M[m.id]&&M[m.id].pinned?'unpin':'pin',null,()=>api('/messages/'+m.id+'/pin',{method:'PUT'}).catch(e=>alert(e.message)));
+ add('share',null,()=>shareMsg(m));
+ if(me.role==='admin'||m.from===me.username)add('rm','danger',()=>api('/messages/'+m.id,{method:'DELETE'}).catch(e=>alert(e.message)));
+ document.body.append(mm);mm.style.left=Math.max(4,Math.min(x,innerWidth-130))+'px';mm.style.top=Math.max(4,Math.min(y,innerHeight-mm.offsetHeight-10))+'px'}
+function attachLP(b,m){let tm,px,py;const stop=()=>clearTimeout(tm);
+ b.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;tm=setTimeout(()=>{navigator.vibrate&&navigator.vibrate(30);showMenu(m,px,py)},2000)});
+ b.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-px)>10||Math.abs(e.clientY-py)>10)stop()});
+ ['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,stop));
+ b.addEventListener('contextmenu',e=>e.preventDefault())}
+function renderPins(){const p=Object.values(M).filter(x=>x.pinned),bar=$('pins');bar.hidden=!p.length;if(!p.length)return;
+ const l=p[p.length-1];bar.textContent='📌 '+(l.text||(l.file&&l.file.name)||'file')+(p.length>1?'  (+'+(p.length-1)+')':'');
+ bar.onclick=()=>{const n=document.querySelector('[data-id="'+l.id+'"]');n&&n.scrollIntoView({block:'center'})}}
+const _addMsg=addMsg;
+addMsg=function(m){_addMsg(m);M[m.id]=m;const b=document.querySelector('[data-id="'+m.id+'"]');if(b){b.classList.toggle('pinned',!!m.pinned);attachLP(b,m)}if(m.pinned)renderPins()};
+const _open=open;
+open=async function(u){M={};$('pins').hidden=true;await _open(u);$('cbtn').hidden=(u==='general');renderPins()};
+$('back').addEventListener('click',()=>{$('cbtn').hidden=true;$('pins').hidden=true});
+
+let pc,ls,peer,iceQ=[],inc=null;
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const showCall=(on,label)=>{$('call').hidden=!on;if(label)$('cn').textContent=label};
+async function media(v){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Calls need HTTPS or localhost. Set up HTTPS (see steps).');
+ return navigator.mediaDevices.getUserMedia({audio:true,video:v?{facingMode:'user'}:false})}
+function mkPC(){pc=new RTCPeerConnection(ICE);
+ pc.onicecandidate=e=>{e.candidate&&sock.emit('call:ice',{to:peer,c:e.candidate})};
+ pc.ontrack=e=>{$('rv').srcObject=e.streams[0]};
+ pc.onconnectionstatechange=()=>{if(pc&&pc.connectionState==='failed')endCall(true)};
+ ls.getTracks().forEach(k=>pc.addTrack(k,ls));$('lv').srcObject=ls;$('lv').hidden=!ls.getVideoTracks().length}
+async function startCall(u,video){if(pc)return alert('Already in a call');
+ try{ls=await media(video)}catch(e){return alert(e.message)}
+ peer=u;iceQ=[];mkPC();showCall(true,(video?'video':'voice')+' call to @'+u+' (ringing...)');
+ const o=await pc.createOffer();await pc.setLocalDescription(o);sock.emit('call:offer',{to:u,sdp:pc.localDescription,video})}
+async function acceptCall(){const d=inc;inc=null;$('inc').hidden=true;
+ try{ls=await media(d.video)}catch(e){sock.emit('call:end',{to:d.from});return alert(e.message)}
+ peer=d.from;mkPC();showCall(true,'@'+peer);
+ await pc.setRemoteDescription(d.sdp);for(const c of iceQ)await pc.addIceCandidate(c);iceQ=[];
+ const a=await pc.createAnswer();await pc.setLocalDescription(a);sock.emit('call:answer',{to:peer,sdp:pc.localDescription})}
+function endCall(notify){if(notify&&peer)sock.emit('call:end',{to:peer});
+ if(pc){pc.close();pc=null}if(ls){ls.getTracks().forEach(k=>k.stop());ls=null}
+ $('rv').srcObject=null;$('lv').srcObject=null;peer=null;inc=null;iceQ=[];showCall(false);$('inc').hidden=true}
+function bindSock(){
+ sock.on('call:offer',d=>{if(pc||inc){sock.emit('call:end',{to:d.from});return}inc=d;iceQ=[];$('inn').textContent='@'+d.from+' is '+(d.video?'video':'voice')+' calling...';$('inc').hidden=false;beep()});
+ sock.on('call:answer',async d=>{if(!pc)return;await pc.setRemoteDescription(d.sdp);for(const c of iceQ)await pc.addIceCandidate(c);iceQ=[];$('cn').textContent='@'+peer+' connected'});
+ sock.on('call:ice',async d=>{if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(d.c)}catch{}}else iceQ.push(d.c)});
+ sock.on('call:end',d=>{if(inc&&inc.from===d.from){inc=null;$('inc').hidden=true}else if(peer===d.from)endCall(false)});
+ sock.on('pin',d=>{if(M[d.id]){M[d.id].pinned=d.pinned;const n=document.querySelector('[data-id="'+d.id+'"]');n&&n.classList.toggle('pinned',d.pinned);renderPins()}});
+ sock.on('del',id=>{delete M[id];renderPins()});
+ sock.on('msg',m=>{if(m.from!==me.username&&localStorage.snd!=='0')beep()})}
+$('vc').onclick=()=>cur&&cur!=='general'&&startCall(cur,true);
+$('ac').onclick=()=>cur&&cur!=='general'&&startCall(cur,false);
+$('ia').onclick=acceptCall;
+$('ix').onclick=()=>{if(inc)sock.emit('call:end',{to:inc.from});inc=null;$('inc').hidden=true};
+$('ce').onclick=()=>endCall(true);
+$('mt').onclick=()=>{if(!ls)return;const k=ls.getAudioTracks()[0];k.enabled=!k.enabled;$('mt').textContent=k.enabled?'🎤':'🔇'};
+$('cm').onclick=()=>{if(!ls)return;const k=ls.getVideoTracks()[0];if(k){k.enabled=!k.enabled;$('cm').textContent=k.enabled?'📷':'🚫'}};
 if(token)start();
 </script></body></html>

@@ -138,6 +138,51 @@ dialog label{display:block;margin:10px 0 4px;color:var(--dim);font-size:.85em}
 #cbar{position:absolute;bottom:28px;display:flex;gap:14px;z-index:2}
 #cbar button{border-radius:50px;padding:14px 18px;background:#000a;color:#fff;border-color:#fff}
 #inc{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:80;background:var(--bg);color:var(--fg);border:1px solid var(--fg);padding:14px;width:min(320px,92vw);display:grid;gap:10px;text-align:center}
+
+:root{--r:14px}
+*{scrollbar-width:thin}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes dlgin{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes vanish{0%{opacity:1;filter:blur(0);box-shadow:0 0 0 0 rgba(60,160,255,0)}35%{opacity:.9;box-shadow:0 0 26px 8px rgba(60,160,255,.9)}100%{opacity:0;filter:blur(8px);transform:scale(.8);box-shadow:0 0 44px 16px rgba(60,160,255,0)}}
+button,input:not([type=checkbox]):not([type=range]):not([type=color]),textarea{border-radius:var(--r)}
+button{transition:transform .15s,background .2s,color .2s,border-color .2s}
+button:active{transform:scale(.95)}
+input{transition:border-color .2s,box-shadow .2s}
+input:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--fg) 20%,transparent)}
+#app:not([hidden]){animation:fade .4s ease}
+#app{gap:10px;padding:10px 10px 92px}
+#side,#chat{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:color-mix(in srgb,var(--fg) 3%,var(--bg))}
+#side header #bprof,#side header #badm{display:none!important}
+#home{margin:10px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--fg) 6%,var(--bg))}
+#side input{border-radius:999px}
+.row{margin:4px 8px;border:1px solid transparent;border-radius:14px;transition:background .2s,transform .2s}
+.row:hover{transform:translateX(3px)}
+.row.on{border-color:var(--line);box-shadow:none}
+.badge{background:var(--am);color:#000;border-radius:999px;padding:0 8px;font-size:.85em}
+#note,#pins{margin:8px 10px 0;border:1px solid var(--am);border-radius:12px}
+.m{align-self:flex-start;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 7%,var(--bg));max-width:86%;animation:pop .28s ease}
+.m.mine{align-self:flex-end;background:color-mix(in srgb,var(--fg) 15%,var(--bg))}
+.m.vanish{animation:vanish 1s ease forwards;pointer-events:none}
+.fl{border-radius:10px}.fl img{border-radius:12px}
+#txt{border:1px solid var(--line);border-radius:999px;padding:10px 14px}
+form#send{margin:0 8px 8px;padding:6px 0 0}
+dialog{border-radius:22px;box-shadow:0 12px 50px rgba(0,0,0,.35)}
+dialog[open]{animation:dlgin .28s ease}
+dialog[open]::backdrop{animation:fade .28s}
+#mm{border-radius:14px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.4);animation:pop .15s ease}
+#inc{border-radius:20px;animation:rise .3s ease}
+#lv{border-radius:16px}
+#cbar button{border-radius:999px}
+#auth.lp2 form{animation:rise .5s ease}
+.urow{border-radius:10px}
+#np,#na{display:none!important}
+#nav{position:fixed;left:14px;right:14px;top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:none;flex-direction:row;justify-content:space-around;align-items:center;max-height:none;max-width:460px;margin:0 auto;padding:8px 12px;overflow:visible;border-radius:30px;border:1px solid #9fcdf5;background:#d9ecff;box-shadow:0 6px 24px rgba(40,120,220,.28)}
+#nav button{background:#fff;border:0;border-radius:50%;width:48px;height:48px;color:#1b4f8a;box-shadow:0 2px 6px rgba(40,120,220,.2)}
+#nav button:hover{background:#eaf4ff;color:#1b4f8a}
+@media(max-width:700px){#app.open{padding-bottom:10px}#app.open #nav{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style></head><body>
 <div id="auth" class="lp2"><form id="af"><span id="reg" hidden></span>
 <button type="button" class="tgl ghost" style="position:absolute;top:10px;right:10px;border:0;font-size:20px">☀️</button><div class="brand" id="an">ChatApp</div><h1 id="ttl">Login</h1>
@@ -190,7 +235,7 @@ async function start(){
  sock=io({auth:{token}});bindSock();
  sock.on('msg',m=>{const ok=m.to==='general'?cur==='general':(m.from===cur||m.to===cur);
   if(ok)addMsg(m);else{const k=m.to==='general'?'general':m.from;unread[k]=(unread[k]||0)+1;drawList()}});
- sock.on('del',id=>{const n=document.querySelector(`[data-id="${id}"]`);n&&n.remove()});
+ 
  sock.on('settings',applySettings);sock.on('userdel',loadUsers);
  await loadUsers();
 }
@@ -284,7 +329,7 @@ function openSettings(){const tb=el('button',null,'switch theme');tb.onclick=tog
  const sl=el('label',null,' message sound');sl.prepend(sn);
  const pf=el('button','ghost','profile');pf.onclick=()=>{dlg.close();$('bprof').click()};
  const lo=el('button','ghost','logout');lo.onclick=()=>{localStorage.removeItem('t');location.reload()};
- const row=el('div');row.style.cssText='display:flex;gap:8px;margin-top:12px';row.append(pf,lo);
+ const row=el('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:12px';row.append(pf,lo);if(me.role==='admin'){const ad=el('button','ghost','admin panel');ad.onclick=()=>{dlg.close();$('badm').click()};row.append(ad)}
  const tip=el('p',null,'tip: swipe right to close any window');tip.style.cssText='margin-top:12px;color:var(--dim);font-size:.85em';
  dialog('settings',el('label',null,'theme'),tb,el('label',null,'font size'),fz,sl,row,tip)}
 function openCalls(){const list=el('div');
@@ -307,7 +352,7 @@ function showMenu(m,x,y){closeMenu();const mm=el('div');mm.id='mm';
  if(me.role==='admin'||m.from===me.username)add('rm','danger',()=>api('/messages/'+m.id,{method:'DELETE'}).catch(e=>alert(e.message)));
  document.body.append(mm);mm.style.left=Math.max(4,Math.min(x,innerWidth-130))+'px';mm.style.top=Math.max(4,Math.min(y,innerHeight-mm.offsetHeight-10))+'px'}
 function attachLP(b,m){let tm,px,py;const stop=()=>clearTimeout(tm);
- b.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;tm=setTimeout(()=>{navigator.vibrate&&navigator.vibrate(30);showMenu(m,px,py)},2000)});
+ b.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;tm=setTimeout(()=>{navigator.vibrate&&navigator.vibrate(30);showMenu(m,px,py)},500)});
  b.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-px)>10||Math.abs(e.clientY-py)>10)stop()});
  ['pointerup','pointercancel','pointerleave'].forEach(v=>b.addEventListener(v,stop));
  b.addEventListener('contextmenu',e=>e.preventDefault())}
@@ -315,7 +360,7 @@ function renderPins(){const p=Object.values(M).filter(x=>x.pinned),bar=$('pins')
  const l=p[p.length-1];bar.textContent='📌 '+(l.text||(l.file&&l.file.name)||'file')+(p.length>1?'  (+'+(p.length-1)+')':'');
  bar.onclick=()=>{const n=document.querySelector('[data-id="'+l.id+'"]');n&&n.scrollIntoView({block:'center'})}}
 const _addMsg=addMsg;
-addMsg=function(m){_addMsg(m);M[m.id]=m;const b=document.querySelector('[data-id="'+m.id+'"]');if(b){b.classList.toggle('pinned',!!m.pinned);attachLP(b,m)}if(m.pinned)renderPins()};
+addMsg=function(m){_addMsg(m);M[m.id]=m;const b=document.querySelector('[data-id="'+m.id+'"]');if(b){b.classList.toggle('pinned',!!m.pinned);b.classList.toggle('mine',m.from===me.username);attachLP(b,m)}if(m.pinned)renderPins()};
 const _open=open;
 open=async function(u){M={};$('pins').hidden=true;await _open(u);$('cbtn').hidden=(u==='general');renderPins()};
 $('back').addEventListener('click',()=>{$('cbtn').hidden=true;$('pins').hidden=true});
@@ -348,7 +393,7 @@ function bindSock(){
  sock.on('call:ice',async d=>{if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(d.c)}catch{}}else iceQ.push(d.c)});
  sock.on('call:end',d=>{if(inc&&inc.from===d.from){inc=null;$('inc').hidden=true}else if(peer===d.from)endCall(false)});
  sock.on('pin',d=>{if(M[d.id]){M[d.id].pinned=d.pinned;const n=document.querySelector('[data-id="'+d.id+'"]');n&&n.classList.toggle('pinned',d.pinned);renderPins()}});
- sock.on('del',id=>{delete M[id];renderPins()});
+ sock.on('del',id=>{delete M[id];renderPins();const n=document.querySelector('[data-id="'+id+'"]');if(n){n.classList.add('vanish');setTimeout(()=>n.remove(),1000)}});
  sock.on('msg',m=>{if(m.from!==me.username&&localStorage.snd!=='0')beep()})}
 $('vc').onclick=()=>cur&&cur!=='general'&&startCall(cur,true);
 $('ac').onclick=()=>cur&&cur!=='general'&&startCall(cur,false);

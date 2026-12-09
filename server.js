@@ -16,6 +16,9 @@ if (!db.users[ADMIN]) {
 save();
 
 const sign = u => jwt.sign({ u }, db.secret, { expiresIn: '30d' });
+const online = {};
+const canSee = (m, u) => m.to === 'general' || m.from === u || m.to === u;
+const room = m => m.to === 'general' ? io : io.to(m.to).to(m.from);
 const pub = u => ({ username: u, bio: db.users[u].bio || '', role: db.users[u].role });
 const auth = (req, res, next) => {
   try { const { u } = jwt.verify((req.headers.authorization || '').slice(7), db.secret); if (!db.users[u]) throw 0; req.user = u; next(); }
@@ -55,7 +58,7 @@ app.put('/api/me', auth, (req, res) => {
   }
   save(); res.json(pub(req.user));
 });
-app.get('/api/users', auth, (req, res) => res.json(Object.keys(db.users).filter(u => u !== req.user).map(pub)));
+app.get('/api/users', auth, (req, res) => res.json(Object.keys(db.users).filter(u => u !== req.user).map(u => ({ ...pub(u), online: !!online[u] }))));
 
 // ---- admin only ----
 app.put('/api/settings', auth, admin, (req, res) => {
@@ -106,6 +109,31 @@ app.put('/api/messages/:id/pin', auth, (req, res) => {
   if (!ok) return res.status(403).json({ error: 'Only admin can pin in General' });
   m.pinned = !m.pinned; save(); io.emit('pin', { id: m.id, pinned: m.pinned }); res.json({ pinned: m.pinned });
 });
+app.get('/api/chats', auth, (req, res) => {
+  const me = req.user, out = {};
+  db.messages.forEach(m => {
+    const k = m.to === 'general' ? 'general' : m.from === me ? m.to : m.to === me ? m.from : null;
+    if (!k) return;
+    const o = out[k] || (out[k] = { last: null, unread: 0 });
+    o.last = { from: m.from, text: m.text || (m.file ? '[file] ' + m.file.name : ''), time: m.time };
+    if (m.to === me && !m.seen && k !== 'general') o.unread++;
+  });
+  res.json(out);
+});
+app.put('/api/messages/:id/react', auth, (req, res) => {
+  const m = db.messages.find(x => x.id === req.params.id), e = String(req.body.emoji || '');
+  if (!m || !canSee(m, req.user) || !['❤️', '😂', '😮', '😢', '👍', '🔥'].includes(e)) return res.status(400).json({ error: 'Cannot react' });
+  m.reactions = m.reactions || {};
+  const a = m.reactions[e] = m.reactions[e] || [], i = a.indexOf(req.user);
+  i < 0 ? a.push(req.user) : a.splice(i, 1);
+  if (!a.length) delete m.reactions[e];
+  save(); room(m).emit('react', { id: m.id, reactions: m.reactions }); res.json({ ok: true });
+});
+app.put('/api/messages/:id', auth, (req, res) => {
+  const m = db.messages.find(x => x.id === req.params.id), tx = String(req.body.text || '').trim().slice(0, 4000);
+  if (!m || m.from !== req.user || !tx || !m.text) return res.status(403).json({ error: 'You can edit only your own text messages' });
+  m.text = tx; m.edited = true; save(); room(m).emit('edit', { id: m.id, text: tx }); res.json({ ok: true });
+});
 app.get('/api/messages', auth, (req, res) => {
   const w = req.query.with, me = req.user;
   res.json(db.messages.filter(m => w === 'general' ? m.to === 'general' : m.to !== 'general' && ((m.from === me && m.to === w) || (m.from === w && m.to === me))).slice(-200));
@@ -127,13 +155,19 @@ io.use((s, next) => {
 });
 io.on('connection', s => {
   s.join(s.user);
+  online[s.user] = (online[s.user] || 0) + 1; io.emit('presence', { u: s.user, on: true });
+  s.on('disconnect', () => { if (--online[s.user] <= 0) { delete online[s.user]; io.emit('presence', { u: s.user, on: false }); } });
+  s.on('typing', d => { if (!d) return; if (d.to === 'general') s.broadcast.emit('typing', { from: s.user, to: 'general' }); else if (db.users[d.to]) io.to(d.to).emit('typing', { from: s.user, to: d.to }); });
+  s.on('seen', d => { if (!d || !db.users[d.with]) return; let ch = false; db.messages.forEach(m => { if (m.from === d.with && m.to === s.user && !m.seen) { m.seen = true; ch = true; } }); if (ch) { save(); io.to(d.with).emit('seen', { by: s.user }); } });
   ['call:offer', 'call:answer', 'call:ice', 'call:end'].forEach(ev => s.on(ev, d => { if (d && d.to !== s.user && db.users[d.to]) io.to(d.to).emit(ev, { ...d, from: s.user }); }));
   s.on('send', d => {
     if (!d || (d.to !== 'general' && !db.users[d.to])) return;
     const f = d.file && String(d.file.url).startsWith('/uploads/') ? { url: d.file.url, name: String(d.file.name).slice(0, 100), size: +d.file.size || 0, type: String(d.file.type || '') } : null;
     const text = String(d.text || '').slice(0, 4000);
     if (!text && !f) return;
-    const m = { id: crypto.randomBytes(8).toString('hex'), from: s.user, to: d.to, text, file: f, time: Date.now() };
+    const rp = d.reply && db.messages.find(x => x.id === d.reply);
+    const m = { id: crypto.randomBytes(8).toString('hex'), from: s.user, to: d.to, text, file: f, time: Date.now(),
+      reply: rp && canSee(rp, s.user) ? { id: rp.id, from: rp.from, text: (rp.text || (rp.file ? rp.file.name : '')).slice(0, 80) } : null };
     db.messages.push(m); save();
     d.to === 'general' ? io.emit('msg', m) : io.to(d.to).to(s.user).emit('msg', m);
   });
